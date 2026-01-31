@@ -118,7 +118,7 @@ export const mercadopagoWebhook = async (req: Request, res: Response) => {
     if (payment) {
       // 4️⃣ Validar monto y moneda
       const TOLERANCE = 0.01;
-      if (Math.abs(mp.transaction_amount - payment.amount) > TOLERANCE) {
+      if (typeof mp.transaction_amount === 'number' && Math.abs(mp.transaction_amount - payment.amount) > TOLERANCE) {
         logger.error(
           `Payment ${mp_payment_id} rejected: Amount mismatch (MP: ${mp.transaction_amount}, DB: ${payment.amount})`,
         );
@@ -128,7 +128,7 @@ export const mercadopagoWebhook = async (req: Request, res: Response) => {
         return;
       }
 
-      if (mp.currency_id !== payment.currency) {
+      if (mp.currency_id && mp.currency_id !== payment.currency) {
         logger.error(
           `Payment ${mp_payment_id} rejected: Currency mismatch (MP: ${mp.currency_id}, DB: ${payment.currency})`,
         );

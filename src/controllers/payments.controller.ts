@@ -34,10 +34,13 @@ export const createPayment = async (req: Request, res: Response) => {
       res.status(409).json({ success: false, error_code: 'EXTERNAL_REFERENCE_EXISTS', message: 'external_reference already exists for project' });
       return;
     }
-    const hostUrl = env.PUBLIC_BASE_URL && env.PUBLIC_BASE_URL.startsWith('http')
-      ? env.PUBLIC_BASE_URL
-      : (req.protocol + '://' + req.get('host'));
-    const notification_url = hostUrl + '/webhook/mercadopago';
+    const notification_url = (env.MP_WEBHOOK_URL && env.MP_WEBHOOK_URL.startsWith('http'))
+      ? env.MP_WEBHOOK_URL
+      : (
+          (env.PUBLIC_BASE_URL && env.PUBLIC_BASE_URL.startsWith('http'))
+            ? (env.PUBLIC_BASE_URL + '/webhook/mercadopago')
+            : (req.protocol + '://' + req.get('host') + '/webhook/mercadopago')
+        );
     const result = await paymentService.createPaymentAndPreference({
       projectId,
       externalReference,

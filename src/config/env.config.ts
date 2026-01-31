@@ -14,5 +14,6 @@ export const env = {
   ADMIN_SECRET_KEY: process.env.ADMIN_SECRET_KEY || ''
   ,
   PUBLIC_BASE_URL: process.env.PUBLIC_BASE_URL || '',
+  MP_WEBHOOK_URL: process.env.MP_WEBHOOK_URL || '',
   MP_COLLECTOR_ID: process.env.MP_COLLECTOR_ID ? Number(process.env.MP_COLLECTOR_ID) : undefined
 };
