@@ -54,7 +54,8 @@ export const paymentService = {
       auto_return: 'approved'
     });
     payment.preferenceId = pref.id;
-    payment.checkoutUrl = pref.sandbox_init_point || pref.init_point;
+    // En producción usamos init_point. sandbox_init_point es solo para pruebas con usuarios de prueba.
+    payment.checkoutUrl = pref.init_point;
     await paymentRepository.updatePreferenceInfo(payment.id, payment.preferenceId, payment.checkoutUrl);
     await paymentRepository.updateStatus(payment.id, payment.status);
     return { ...payment, preferenceId: pref.id, init_point: pref.init_point };

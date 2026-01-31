@@ -23,7 +23,9 @@ const toFirestore = (p: Payment) => ({
   createdAt: admin.firestore.Timestamp.fromDate(p.createdAt),
   updatedAt: admin.firestore.Timestamp.fromDate(p.updatedAt),
   paidAt: p.paidAt ? admin.firestore.Timestamp.fromDate(p.paidAt) : null,
-  last_notified_status: p.last_notified_status || null
+  last_notified_status: p.last_notified_status || null,
+  notification_retry_count: p.notification_retry_count || 0,
+  notification_last_error: p.notification_last_error || null
 });
 const fromFirestore = (data: any): Payment => ({
   id: data.id,
@@ -43,7 +45,9 @@ const fromFirestore = (data: any): Payment => ({
   createdAt: data.createdAt instanceof admin.firestore.Timestamp ? data.createdAt.toDate() : new Date(data.createdAt),
   updatedAt: data.updatedAt instanceof admin.firestore.Timestamp ? data.updatedAt.toDate() : new Date(data.updatedAt),
   paidAt: data.paidAt ? (data.paidAt instanceof admin.firestore.Timestamp ? data.paidAt.toDate() : new Date(data.paidAt)) : null,
-  last_notified_status: data.last_notified_status || undefined
+  last_notified_status: data.last_notified_status || undefined,
+  notification_retry_count: data.notification_retry_count || 0,
+  notification_last_error: data.notification_last_error || undefined
 });
 
 export const paymentRepository = {
@@ -116,6 +120,42 @@ export const paymentRepository = {
         }
       }
       return null;
+    }
+  },
+  updateNotificationStatus: async (payment_id: string, status: Payment['status'], error?: string): Promise<void> => {
+    const db = getDb();
+    if (db) {
+      const snap = await db.collection('payments').where('id', '==', payment_id).limit(1).get();
+      if (snap.empty) return;
+      const ref = snap.docs[0].ref;
+      const data = snap.docs[0].data();
+      const currentRetries = data.notification_retry_count || 0;
+      
+      const patch: any = {
+        last_notified_status: status,
+        notification_retry_count: currentRetries + (error ? 1 : 0),
+        updatedAt: admin.firestore.Timestamp.fromDate(new Date())
+      };
+      
+      if (error) {
+        patch.notification_last_error = error;
+      }
+
+      await ref.update(patch);
+    } else {
+       // Memory fallback
+       for (const [k, p] of memoryByDocId.entries()) {
+        if (p.id === payment_id) {
+          p.last_notified_status = status;
+          if (error) {
+             p.notification_retry_count = (p.notification_retry_count || 0) + 1;
+             p.notification_last_error = error;
+          }
+          p.updatedAt = new Date();
+          memoryByDocId.set(k, p);
+          break;
+        }
+      }
     }
   },
   findByExternalReference: async (projectId: string, externalReference: string): Promise<Payment | null> => {

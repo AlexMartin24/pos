@@ -10,7 +10,7 @@ export interface Payment {
   providerPaymentId?: string | null;
   amount: number;
   currency: string;
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'in_process' | 'charged_back';
   metadata?: {
     customerName?: string;
     customerEmail?: string;
@@ -21,4 +21,6 @@ export interface Payment {
   updatedAt: Date;
   paidAt?: Date | null;
   last_notified_status?: Payment['status'];
+  notification_retry_count?: number;
+  notification_last_error?: string;
 }
